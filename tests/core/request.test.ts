@@ -794,4 +794,15 @@ describe('Request properties', () => {
 
     await fetch('/', { headers: { 'If-None-Match': etag, 'Cache-Control': 'max-age=3600' } }).expectStatus(304)
   })
+  it('req.stale returns true when response is not fresh', async () => {
+    const { fetch } = InitAppAndTest(
+      (req, res) => {
+        res.json({ stale: req.stale })
+      },
+      '/',
+      'GET'
+    )
+
+    await fetch('/').expect(200, { stale: true })
+  })
 })

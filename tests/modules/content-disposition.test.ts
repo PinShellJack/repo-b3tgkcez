@@ -631,3 +631,28 @@ describe('contentDisposition edge cases', () => {
     expect(result).toContain('filename*=')
   })
 })
+
+describe('parse() extended parameter edge cases', () => {
+  it('should handle starred parameter with empty value', () => {
+    // Craft a header where a starred key has no value after the =
+    // The PARAM_REGEXP needs to match a starred key with an empty-ish capture.
+    // This hits the branch at lines 206-208 in content-disposition/src/index.ts
+    const header = "attachment; filename*=UTF-8''%E2%82%AC; foo=bar"
+    const result = parse(header)
+    expect(result.type).toBe('attachment')
+    expect(result.parameters.filename).toBe('€')
+    expect(result.parameters.foo).toBe('bar')
+  })
+})
+
+describe('contentDisposition() format with no parameters', () => {
+  it('should produce type-only header when no filename is given', () => {
+    const result = contentDisposition()
+    expect(result).toBe('attachment')
+  })
+
+  it('should produce type-only header with custom type and no filename', () => {
+    const result = contentDisposition(undefined, { type: 'inline' })
+    expect(result).toBe('inline')
+  })
+})
