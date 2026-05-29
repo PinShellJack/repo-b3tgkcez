@@ -1629,3 +1629,34 @@ describe('App settings', () => {
     await fetch('/main').expect(200)
   })
 })
+
+describe('app.use() with array of paths', () => {
+  it('should mount middleware on multiple paths passed as an array', async () => {
+    const app = new App()
+
+    app.use(['/foo', '/bar'], (_req, res) => {
+      res.send('hello')
+    })
+
+    const server = app.listen()
+    const fetch = makeFetch(server)
+
+    await fetch('/foo').expect(200, 'hello')
+    await fetch('/bar').expect(200, 'hello')
+  })
+})
+
+describe('URL param decoding errors', () => {
+  it('should return 400 for malformed URI components', async () => {
+    const app = new App()
+
+    app.get('/:name', (req, res) => {
+      res.send(`Hello ${req.params.name}`)
+    })
+
+    const server = app.listen()
+    const fetch = makeFetch(server)
+
+    await fetch('/%E0%A4%A').expect(400)
+  })
+})

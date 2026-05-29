@@ -310,5 +310,31 @@ describe('Negotiator', () => {
       const negotiator = new Negotiator({ headers: { accept: ['text/html', 'application/json'] } })
       expect(negotiator.mediaTypes()).toEqual(['text/html', 'application/json'])
     })
+
+    it('should match media type with wildcard parameter value', () => {
+      const negotiator = new Negotiator(createRequest({ accept: 'text/html;level=*' }))
+      expect(negotiator.mediaTypes(['text/html;level=1', 'text/html;level=2'])).toEqual([
+        'text/html;level=1',
+        'text/html;level=2'
+      ])
+    })
+
+    it('should not match when parameter values differ', () => {
+      const negotiator = new Negotiator(createRequest({ accept: 'text/html;level=1' }))
+      expect(negotiator.mediaTypes(['text/html;level=2'])).toEqual([])
+    })
+
+    it('should sort by specificity when quality values are equal', () => {
+      const negotiator = new Negotiator(createRequest({ accept: 'text/html;level=1, text/html, text/*' }))
+      const types = negotiator.mediaTypes(['text/html;level=1', 'text/html', 'text/plain'])
+      expect(types[0]).toBe('text/html;level=1')
+      expect(types[1]).toBe('text/html')
+    })
+
+    it('should preserve order for identical quality and specificity', () => {
+      const negotiator = new Negotiator(createRequest({ accept: 'text/html, text/plain' }))
+      const types = negotiator.mediaTypes(['text/plain', 'text/html'])
+      expect(types).toEqual(['text/html', 'text/plain'])
+    })
   })
 })
