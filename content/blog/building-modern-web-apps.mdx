@@ -1,0 +1,319 @@
+---
+title: Building Modern Web Apps with Next.js and React
+description: A comprehensive guide to building modern web applications using Next.js 13, React Server Components, and the app router.
+image: /images/blog/blog-post-1.jpg
+date: "2023-04-15"
+authors:
+  - shadcn
+---
+
+Building modern web applications has never been more exciting. With the release of Next.js 13 and the new App Router, developers now have access to powerful features like React Server Components, nested layouts, and streaming.
+
+In this post, we'll explore the key concepts and patterns for building production-ready web applications.
+
+## Getting Started
+
+The first step is to create a new Next.js project. You can use `create-next-app` to bootstrap a new project with all the defaults configured:
+
+```bash
+npx create-next-app@latest my-app --typescript --tailwind --eslint
+cd my-app
+npm run dev
+```
+
+This gives you a fully configured project with TypeScript, Tailwind CSS, and ESLint out of the box.
+
+### Project Structure
+
+A well-organized project structure is crucial for maintainability. Here's a recommended layout:
+
+```text
+├── app/
+│   ├── (auth)/
+│   │   ├── login/
+│   │   └── register/
+│   ├── (dashboard)/
+│   │   ├── layout.tsx
+│   │   └── page.tsx
+│   ├── api/
+│   ├── layout.tsx
+│   └── page.tsx
+├── components/
+│   ├── ui/
+│   └── shared/
+├── lib/
+├── styles/
+└── types/
+```
+
+### Configuration
+
+Make sure your `next.config.mjs` is set up correctly for the features you need:
+
+```javascript
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  reactStrictMode: true,
+  images: {
+    domains: ["avatars.githubusercontent.com"],
+  },
+  experimental: {
+    appDir: true,
+  },
+}
+
+export default nextConfig
+```
+
+## React Server Components
+
+One of the most significant changes in Next.js 13 is the introduction of React Server Components (RSC). By default, all components in the `app` directory are server components.
+
+### Why Server Components?
+
+Server components offer several advantages:
+
+- **Reduced bundle size** — Server components don't ship JavaScript to the client
+- **Direct backend access** — You can query databases and access file systems directly
+- **Improved performance** — Less JavaScript means faster page loads
+- **Better SEO** — Content is rendered on the server
+
+### Writing a Server Component
+
+Here's a simple server component that fetches data directly:
+
+```tsx
+import { db } from "@/lib/db"
+
+interface Post {
+  id: string
+  title: string
+  content: string
+  createdAt: Date
+}
+
+export default async function PostList() {
+  const posts: Post[] = await db.post.findMany({
+    orderBy: { createdAt: "desc" },
+  })
+
+  return (
+    <div className="grid gap-4">
+      {posts.map((post) => (
+        <article key={post.id} className="rounded-lg border p-4">
+          <h3 className="font-semibold">{post.title}</h3>
+          <p className="text-muted-foreground">{post.content}</p>
+        </article>
+      ))}
+    </div>
+  )
+}
+```
+
+### Client Components
+
+When you need interactivity, use the `"use client"` directive:
+
+```tsx
+"use client"
+
+import { useState } from "react"
+
+export function Counter() {
+  const [count, setCount] = useState(0)
+
+  return (
+    <div className="flex items-center gap-4">
+      <button
+        onClick={() => setCount(count - 1)}
+        className="rounded-md bg-secondary px-4 py-2"
+      >
+        -
+      </button>
+      <span className="text-2xl font-bold">{count}</span>
+      <button
+        onClick={() => setCount(count + 1)}
+        className="rounded-md bg-primary px-4 py-2 text-primary-foreground"
+      >
+        +
+      </button>
+    </div>
+  )
+}
+```
+
+## Data Fetching Patterns
+
+Next.js 13 introduces new data fetching patterns that leverage the capabilities of server components.
+
+### Static Data Fetching
+
+For data that doesn't change often, you can fetch it at build time:
+
+```typescript
+async function getStaticPosts() {
+  const res = await fetch("https://api.example.com/posts", {
+    cache: "force-cache",
+  })
+
+  if (!res.ok) {
+    throw new Error("Failed to fetch posts")
+  }
+
+  return res.json()
+}
+```
+
+### Dynamic Data Fetching
+
+For data that changes frequently, use dynamic fetching:
+
+```typescript
+async function getDynamicPosts() {
+  const res = await fetch("https://api.example.com/posts", {
+    cache: "no-store",
+  })
+
+  if (!res.ok) {
+    throw new Error("Failed to fetch posts")
+  }
+
+  return res.json()
+}
+```
+
+### Incremental Static Regeneration
+
+You can also revalidate data at a specific interval:
+
+```typescript
+async function getRevalidatedPosts() {
+  const res = await fetch("https://api.example.com/posts", {
+    next: { revalidate: 3600 }, // Revalidate every hour
+  })
+
+  if (!res.ok) {
+    throw new Error("Failed to fetch posts")
+  }
+
+  return res.json()
+}
+```
+
+## Styling with Tailwind CSS
+
+Tailwind CSS is the recommended styling solution for Next.js applications. It provides utility-first CSS classes that make building responsive designs intuitive.
+
+### Component Patterns
+
+Here's a pattern for building reusable components with Tailwind:
+
+```tsx
+import { cn } from "@/lib/utils"
+
+interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+  variant?: "default" | "outline"
+}
+
+export function Card({
+  className,
+  variant = "default",
+  ...props
+}: CardProps) {
+  return (
+    <div
+      className={cn(
+        "rounded-lg p-6",
+        variant === "default" && "bg-card text-card-foreground shadow-sm",
+        variant === "outline" && "border bg-transparent",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+```
+
+### Responsive Design
+
+Tailwind makes responsive design straightforward with breakpoint prefixes:
+
+| Breakpoint | Minimum Width | CSS |
+|---|---|---|
+| `sm` | 640px | `@media (min-width: 640px)` |
+| `md` | 768px | `@media (min-width: 768px)` |
+| `lg` | 1024px | `@media (min-width: 1024px)` |
+| `xl` | 1280px | `@media (min-width: 1280px)` |
+| `2xl` | 1536px | `@media (min-width: 1536px)` |
+
+## Authentication
+
+Authentication is a critical part of any web application. NextAuth.js provides a complete solution:
+
+```typescript
+import NextAuth from "next-auth"
+import GitHubProvider from "next-auth/providers/github"
+import { PrismaAdapter } from "@next-auth/prisma-adapter"
+import { db } from "@/lib/db"
+
+export const authOptions = {
+  adapter: PrismaAdapter(db),
+  providers: [
+    GitHubProvider({
+      clientId: process.env.GITHUB_CLIENT_ID!,
+      clientSecret: process.env.GITHUB_CLIENT_SECRET!,
+    }),
+  ],
+  callbacks: {
+    async session({ session, user }) {
+      if (session.user) {
+        session.user.id = user.id
+      }
+      return session
+    },
+  },
+}
+
+export default NextAuth(authOptions)
+```
+
+## Deployment
+
+Deploying your Next.js application is straightforward with platforms like Vercel:
+
+1. Push your code to a Git repository
+2. Connect your repository to Vercel
+3. Configure your environment variables
+4. Deploy with a single click
+
+### Environment Variables
+
+Make sure to set all required environment variables in your deployment platform:
+
+```bash
+# Required environment variables
+NEXTAUTH_URL=https://your-domain.com
+NEXTAUTH_SECRET=your-secret-key
+DATABASE_URL=your-database-url
+```
+
+### Performance Optimization
+
+Here are some tips for optimizing your Next.js application:
+
+- **Image optimization** — Use the `next/image` component for automatic optimization
+- **Code splitting** — Next.js automatically splits your code by route
+- **Caching** — Leverage the built-in caching mechanisms for data fetching
+- **Edge Runtime** — Use the Edge Runtime for middleware and API routes that need low latency
+
+## Conclusion
+
+Building modern web applications with Next.js 13 is a powerful experience. The combination of React Server Components, the App Router, and the extensive ecosystem of tools makes it possible to build fast, scalable, and maintainable applications.
+
+The key takeaways are:
+
+1. **Use Server Components by default** — Only add `"use client"` when you need interactivity
+2. **Leverage the App Router** — Take advantage of nested layouts and route groups
+3. **Choose the right data fetching strategy** — Static, dynamic, or ISR based on your needs
+4. **Optimize for performance** — Use built-in features like image optimization and code splitting
+5. **Deploy with confidence** — Platforms like Vercel make deployment seamless
